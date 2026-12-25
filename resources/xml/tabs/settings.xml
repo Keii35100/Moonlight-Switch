@@ -21,6 +21,9 @@
             
             <brls:Header
                 title="@i18n/settings/quality"/>
+
+            <brls:BooleanCell
+                id="auto_settings"/>
                 
             <brls:SelectorCell
                 id="fps"/>

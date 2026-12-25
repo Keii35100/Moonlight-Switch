@@ -1285,7 +1285,7 @@ void blendBadgePixel(std::vector<u8>& canvas, size_t canvas_offset, const std::v
 }
 
 void overlayMoonlightBadge(std::vector<u8>& rgba, int width, int height) {
-    auto badge_bytes = readFileBytes("romfs:/img/moonlight_96.png");
+    auto badge_bytes = readFileBytes("romfs:/img/selene_96.png");
     if (badge_bytes.empty()) {
         return;
     }
@@ -1481,7 +1481,7 @@ Result installForwarder(const Host& host, const App& app, bool add_moonlight_log
     NacpStruct nacp = getBaseNacp();
     NacpPatch nacp_patch{
         .name = app.name,
-        .author = host.hostname.empty() ? "Moonlight" : host.hostname,
+        .author = host.hostname.empty() ? "Selene" : host.hostname,
         .tid = tid,
     };
     patchNacp(nacp, nacp_patch);

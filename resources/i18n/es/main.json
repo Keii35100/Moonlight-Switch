@@ -1,6 +1,6 @@
 {
     "about": {
-        "about": "Moonlight-Switch es un cliente de streaming de juegos third-party basado en Moonlight-Common-C para Nintendo Switch",
+        "about": "Selene es un cliente de streaming de juegos third-party basado en Moonlight-Common-C para Nintendo Switch",
         "link_gbatemp": "Página de GbaTemp",
         "link_github": "Página de GitHub",
         "link_patreon": "Página de Patreon",
@@ -13,7 +13,7 @@
         "thanks_5": " A cada uno involucrado en el desarrollo de la app",
         "thanks_6": " A ti, por usar mi homebrew!",
         "title": "Acerca de",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Selene v{} · Moonlight-Switch by XITRIX"
     },
     "add_host": {
         "connect": "Añadir",
@@ -183,5 +183,5 @@
         "favorites": "Favoritos",
         "settings": "Ajustes"
     },
-    "title": "Moonlight"
+    "title": "Selene"
 }

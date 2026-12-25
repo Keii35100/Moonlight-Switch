@@ -50,6 +50,12 @@ SettingsTab::SettingsTab() {
     // Inflate the tab from the XML file
     this->inflateFromXMLRes("xml/tabs/settings.xml");
 
+    autoSettings->init("settings/auto_settings"_i18n,
+                       Settings::instance().auto_settings(), [this](bool value) {
+                           Settings::instance().set_auto_settings(value);
+                           updateManualQualityVisibility();
+                       });
+
     std::vector<std::string> resolutions = {
         "settings/resolution_native"_i18n, "360p", "480p", "720p", "1080p",
 // #if !defined(PLATFORM_SWITCH)
@@ -94,8 +100,9 @@ SettingsTab::SettingsTab() {
 
     auto updateNativeResolutionScaleVisibility = [this]() {
         resolutionScale->setVisibility(
-            resolution->getSelection() == 0 ? brls::Visibility::VISIBLE
-                                            : brls::Visibility::GONE);
+            resolution->getSelection() == 0 && !Settings::instance().auto_settings()
+                ? brls::Visibility::VISIBLE
+                : brls::Visibility::GONE);
     };
     updateNativeResolutionScaleVisibility();
 
@@ -230,6 +237,8 @@ SettingsTab::SettingsTab() {
 
     optimal->init("settings/usops"_i18n, Settings::instance().sops(),
                   [](bool value) { Settings::instance().set_sops(value); });
+
+    updateManualQualityVisibility();
 
     pcAudio->init(
         "settings/paop"_i18n, Settings::instance().play_audio(),
@@ -595,6 +604,22 @@ SettingsTab::SettingsTab() {
                        Settings::instance().set_write_log(value);
                        brls::Application::enableDebuggingView(value);
                    });
+}
+
+void SettingsTab::updateManualQualityVisibility() {
+    const bool automatic = Settings::instance().auto_settings();
+    const auto manual =
+        automatic ? brls::Visibility::GONE : brls::Visibility::VISIBLE;
+
+    for (brls::View* view : std::initializer_list<brls::View*>{
+             fps, resolution, codec, decoder, header, slider, optimal})
+        view->setVisibility(manual);
+#ifdef SUPPORT_HDR
+    requestHdr->setVisibility(manual);
+#endif
+    resolutionScale->setVisibility(!automatic && resolution->getSelection() == 0
+                                       ? brls::Visibility::VISIBLE
+                                       : brls::Visibility::GONE);
 }
 
 void SettingsTab::updateDeadZoneItems() {
