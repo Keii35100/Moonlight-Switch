@@ -38,11 +38,15 @@ class MoonlightSession {
         return m_use_hdr;
     }
 
+    const STREAM_CONFIGURATION& stream_config() const { return m_config; }
+
     SessionStats* session_stats() const {
         return (SessionStats*)&m_session_stats;
     }
 
   private:
+    void apply_auto_settings();
+
     static void connection_stage_starting(int);
     static void connection_stage_complete(int);
     static void connection_stage_failed(int, int);

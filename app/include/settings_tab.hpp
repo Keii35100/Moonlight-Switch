@@ -14,6 +14,7 @@ class SettingsTab : public brls::Box {
     SettingsTab();
     ~SettingsTab();
 
+    BRLS_BIND(brls::BooleanCell, autoSettings, "auto_settings");
     BRLS_BIND(brls::SelectorCell, resolution, "resolution");
     BRLS_BIND(brls::SelectorCell, resolutionScale, "resolution_scale");
     BRLS_BIND(brls::SelectorCell, fps, "fps");
@@ -58,4 +59,5 @@ class SettingsTab : public brls::Box {
     std::string getTextFromButtons(std::vector<brls::ControllerButton> buttons);
     NVGcolor getColorFromButtons(std::vector<brls::ControllerButton> buttons);
     void updateDeadZoneItems();
+    void updateManualQualityVisibility();
 };

@@ -588,7 +588,9 @@ void GameStreamClient::start(const std::string& address,
         [this, app_id](const std::string& cachedAddress,
                        ServerCallback<STREAM_CONFIGURATION>& callback) {
             int status = gs_start_app(&m_server_data[cachedAddress], &m_config,
-                                      app_id, Settings::instance().sops(),
+                                      app_id,
+                                      Settings::instance().auto_settings() ||
+                                          Settings::instance().sops(),
                                       Settings::instance().play_audio(), 0x1);
 
             brls::sync([this, callback, status] {

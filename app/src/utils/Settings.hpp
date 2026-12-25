@@ -103,6 +103,10 @@ class Settings : public Singleton<Settings> {
     bool is_favorite(const Host& host, int app_id);
     bool has_any_favorite();
 
+    // Selene: pick the stream settings for this device automatically
+    [[nodiscard]] bool auto_settings() const { return m_auto_settings; }
+    void set_auto_settings(bool value) { m_auto_settings = value; }
+
     [[nodiscard]] int resolution() const { return m_resolution; }
     void set_resolution(int resolution) { m_resolution = resolution; }
 
@@ -239,6 +243,7 @@ class Settings : public Singleton<Settings> {
     std::string m_gamepad_mapping_path;
 
     std::vector<Host> m_hosts;
+    bool m_auto_settings = true;
     int m_resolution = 720;
     int m_native_resolution_scale = 100;
     int m_fps = 60;

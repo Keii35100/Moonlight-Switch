@@ -350,6 +350,17 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
                                   AVFrameHolder::instance().getFrameDropStat(),
                                   AVFrameHolder::instance().getFrameQueueSize());
 
+        const auto& config = session->stream_config();
+        const double waiting = AVFrameHolder::instance().getAverageLeftBehind();
+        statistics += fmt::format(
+            "\nSettings: {}, {}x{}, {} FPS, {:.1f} Mbps\n"
+            "Spare frames waiting: {:.2f} = {:.1f} ms of delay\n"
+            "Spare frames skipped: {}",
+            Settings::instance().auto_settings() ? "automatic" : "manual",
+            config.width, config.height, config.fps, config.bitrate / 1000.0,
+            waiting, config.fps > 0 ? waiting * 1000.0 / config.fps : 0.0,
+            AVFrameHolder::instance().getFrameSkippedStat());
+
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
         nvgFontSize(vg, 20);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BOTTOM);

@@ -1,5 +1,6 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "AutoStream.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -301,6 +302,9 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         break;
     }
 
+    if (Settings::instance().auto_settings())
+        apply_auto_settings();
+
     LiInitializeConnectionCallbacks(&m_connection_callbacks);
     m_connection_callbacks.stageStarting = connection_stage_starting;
     m_connection_callbacks.stageComplete = connection_stage_complete;
@@ -363,6 +367,30 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
                 callback(GSResult<bool>::failure(result.error()));
             }
         });
+}
+
+void MoonlightSession::apply_auto_settings() {
+#if defined(PLATFORM_IOS) || defined(PLATFORM_VISIONOS)
+    int width, height;
+    getWindowSize(&width, &height);
+#else
+    int width = Application::windowWidth;
+    int height = Application::windowHeight;
+#endif
+    const auto profile = selene::chooseProfile(width, height);
+    m_config.width = profile.width;
+    m_config.height = profile.height;
+    m_config.fps = profile.fps;
+    m_config.bitrate = profile.bitrate;
+
+    // HEVC when the PC has it, H.264 otherwise
+    m_config.supportedVideoFormats = VIDEO_FORMAT_H265;
+#ifndef PLATFORM_ANDROID
+    m_config.supportedVideoFormats |= VIDEO_FORMAT_H264;
+#endif
+
+    Logger::info("Selene: Automatic settings: {}x{}, {} FPS, {} kbps",
+                 profile.width, profile.height, profile.fps, profile.bitrate);
 }
 
 void MoonlightSession::stop(int terminate_app) {

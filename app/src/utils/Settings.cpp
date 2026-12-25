@@ -221,6 +221,10 @@ void Settings::load() {
         }
         
         if (json_t* settings = json_object_get(root, "settings")) {
+            if (json_t* auto_settings = json_object_get(settings, "auto_settings")) {
+                m_auto_settings = json_typeof(auto_settings) == JSON_TRUE;
+            }
+
             if (json_t* resolution = json_object_get(settings, "resolution")) {
                 if (json_typeof(resolution) == JSON_INTEGER) {
                     m_resolution = (int)json_integer_value(resolution);
@@ -501,6 +505,7 @@ void Settings::save() {
         }
         
         if (json_t* settings = json_object()) {
+            json_object_set_new(settings, "auto_settings", m_auto_settings ? json_true() : json_false());
             json_object_set_new(settings, "resolution", json_integer(m_resolution));
             json_object_set_new(settings, "native_resolution_scale", json_integer(m_native_resolution_scale));
             json_object_set_new(settings, "fps", json_integer(m_fps));

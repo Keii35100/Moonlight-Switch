@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AutoStream.hpp"
 #include "Singleton.hpp"
 #include <functional>
 #include "Settings.hpp"
@@ -25,6 +26,8 @@ public:
     [[nodiscard]] size_t size() const;
     [[nodiscard]] size_t getFakeFrameUsage() const;
     [[nodiscard]] size_t getFramesDropStat() const;
+    [[nodiscard]] size_t getFramesSkippedStat() const;
+    [[nodiscard]] double getAverageLeftBehind() const;
 
     void cleanup();
 
@@ -40,6 +43,9 @@ private:
     mutable std::mutex m_mutex;
     size_t fakeFrameUsedStat = 0;
     size_t framesDroppedStat = 0;
+    size_t framesSkippedStat = 0;
+    bool autoTrim = false;
+    selene::DelayTrimmer trimmer;
 };
 
 class AVFrameHolder : public Singleton<AVFrameHolder> {
@@ -69,7 +75,10 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     }
 
     void prepare(bool transferOwnership = false) {
-        m_frame_queue.limit = Settings::instance().frames_queue_size();
+        const bool automatic = Settings::instance().auto_settings();
+        m_frame_queue.limit =
+            automatic ? 3 : Settings::instance().frames_queue_size();
+        m_frame_queue.autoTrim = automatic;
         m_frame_queue.setTransferOwnership(transferOwnership);
     }
 
@@ -80,6 +89,8 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     [[nodiscard]] int getStat() const { return static_cast<int>(m_frame_queue.size()); }
     [[nodiscard]] size_t getFakeFrameStat() const { return m_frame_queue.getFakeFrameUsage(); }
     [[nodiscard]] size_t getFrameDropStat() const { return m_frame_queue.getFramesDropStat(); }
+    [[nodiscard]] size_t getFrameSkippedStat() const { return m_frame_queue.getFramesSkippedStat(); }
+    [[nodiscard]] double getAverageLeftBehind() const { return m_frame_queue.getAverageLeftBehind(); }
     [[nodiscard]] size_t getFrameQueueSize() const { return m_frame_queue.size(); }
 
   private:

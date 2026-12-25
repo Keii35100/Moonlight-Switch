@@ -80,6 +80,14 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
         *consumed = false;
     }
 
+    const bool skipOldest = trimmer.onDraw(queue.size());
+    if (skipOldest && autoTrim) {
+        AVFrame* skippedFrame = queue.front();
+        queue.pop();
+        recycleFrame(freeQueue, skippedFrame);
+        framesSkippedStat++;
+    }
+
     if (!queue.empty()) {
         recycleFrame(freeQueue, bufferFrame);
 
@@ -126,6 +134,16 @@ size_t AVFrameQueue::getFramesDropStat() const {
     return framesDroppedStat;
 }
 
+size_t AVFrameQueue::getFramesSkippedStat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return framesSkippedStat;
+}
+
+double AVFrameQueue::getAverageLeftBehind() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return trimmer.averageLeftBehind();
+}
+
 AVFrame* AVFrameQueue::acquireFrameLocked() {
     AVFrame* frame = nullptr;
     if (!freeQueue.empty()) {
@@ -160,6 +178,8 @@ void AVFrameQueue::cleanup() {
     std::lock_guard<std::mutex> lock(m_mutex);
     fakeFrameUsedStat = 0;
     framesDroppedStat = 0;
+    framesSkippedStat = 0;
+    trimmer.reset();
 
     if (bufferFrame) {
         av_frame_free(&bufferFrame);

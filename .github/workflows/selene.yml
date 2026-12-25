@@ -1,0 +1,45 @@
+name: Selene
+
+# Tests the automatic settings and builds the Switch app for our own branches.
+on:
+  push:
+    branches: [ light, 'claude/**' ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Test the automatic settings
+      run: |
+        g++ -std=c++17 -Wall -Wextra -Iapp/src/streaming tests/auto_stream_test.cpp -o /tmp/auto_stream_test
+        /tmp/auto_stream_test
+
+  # Same steps as docker-image.yml, which upstream keeps for master
+  switch:
+    runs-on: ubuntu-latest
+    container:
+      image: docker://devkitpro/devkita64:latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+    - name: Remove useless fonts
+      run: rm -rf ./resources/font
+    - name: Remove enet
+      run: dkp-pacman --noconfirm -R switch-enet
+    - name: Run cmake
+      continue-on-error: true
+      run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON
+    - name: Dirty second cmake run
+      run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON
+    - name: Run build
+      run: make -C build/switch Moonlight.nro -j8
+    - name: Rename
+      run: mv build/switch/Moonlight.nro Selene.nro
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Selene-Switch
+        path: Selene.nro
+        if-no-files-found: error
