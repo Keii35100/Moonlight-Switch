@@ -23,7 +23,7 @@ AboutTab::AboutTab() {
     std::string subtitle = fmt::format(fmt::runtime("about/version"_i18n), APP_VERSION);
     versionLabel->setSubtitle(subtitle);
 
-    std::string githubLink = "https://github.com/XITRIX/Moonlight-Switch";
+    std::string githubLink = "https://github.com/Keii35100/Moonlight-Switch";
     github->addGestureRecognizer(new TapGestureRecognizer(github));
     github->title->setText("about/link_github"_i18n);
     github->subtitle->setText(githubLink);
@@ -32,6 +32,10 @@ AboutTab::AboutTab() {
         openWebpage(githubLink);
         return true;
     });
+
+    // Upstream's own support pages do not belong to Selene
+    patreon->setVisibility(Visibility::GONE);
+    gbatemp->setVisibility(Visibility::GONE);
 
     std::string patreonLink = "https://www.patreon.com/xitrix";
     patreon->addGestureRecognizer(new TapGestureRecognizer(patreon));

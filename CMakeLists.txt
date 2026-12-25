@@ -54,7 +54,11 @@ set(PACKAGE_NAME "ru.xitrix.Moonlight")
 set(PSN_TITLE_ID  "MNTL00000")
 set(PSN_VERSION  "01.00")
 set(PROJECT_AUTHOR "XITRIX")
-set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/img/moonlight_icon.jpg)
+# What people see. The target keeps its upstream name so updates merge easily.
+set(SELENE_NAME "Selene")
+set(SELENE_AUTHOR "Helios and Selene")
+set(SELENE_VERSION "0.1.0")
+set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/img/selene_icon.jpg)
 set(PROJECT_RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/resources)
 
 function(moonlight_define_multi_sdk_mbedtls_targets)
@@ -106,7 +110,7 @@ if (DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
 endif ()
 
 add_definitions(
-        -DAPP_VERSION="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}"
+        -DAPP_VERSION="${SELENE_VERSION}"
         -Dcimg_display=0
         -Dcimg_use_png
         -Dcimg_no_system_calls
@@ -287,7 +291,7 @@ elseif (PLATFORM_SWITCH)
         gen_dksh("${PROJECT_RESOURCES}/shaders")
     endif ()
     add_custom_target(${PROJECT_NAME}.nro DEPENDS ${PROJECT_NAME}
-        COMMAND ${NX_NACPTOOL_EXE} --create "${PROJECT_NAME}" "${PROJECT_AUTHOR}" "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
+        COMMAND ${NX_NACPTOOL_EXE} --create "${SELENE_NAME}" "${SELENE_AUTHOR}" "${SELENE_VERSION}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources/font

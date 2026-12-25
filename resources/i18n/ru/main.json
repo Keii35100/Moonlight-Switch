@@ -1,6 +1,6 @@
 {
     "about": {
-        "about": "Moonlight-Switch - это сторонний клиент потоковой передачи игр для Nintendo Switch основанный на Moonlight-Common-C",
+        "about": "Selene - это сторонний клиент потоковой передачи игр для Nintendo Switch основанный на Moonlight-Common-C",
         "link_gbatemp": "Страница на GbaTemp",
         "link_github": "Страница на GitHub",
         "link_patreon": "Страница на Patreon",
@@ -13,7 +13,7 @@
         "thanks_5": " Всем, кто принимал участие в разработке данного приложения",
         "thanks_6": " Вам, за то что используете моё Homebrew",
         "title": "О программе",
-        "version": "Moonlight-Switch v{} от XITRIX"
+        "version": "Selene v{} · Moonlight-Switch by XITRIX"
     },
     "add_host": {
         "connect": "Подключиться",
@@ -183,5 +183,5 @@
         "favorites": "Избранные",
         "settings": "Настройки"
     },
-    "title": "Moonlight"
+    "title": "Selene"
 }

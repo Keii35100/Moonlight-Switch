@@ -1,3 +1,11 @@
+# Selene
+
+Selene is the handheld client of Helios & Selene. It finds your gaming PC, picks the best low-latency settings for your device and lets you play.
+
+**Credits.** Selene is built on [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch) by XITRIX, which is a port of [Moonlight](https://github.com/moonlight-stream). The streaming, decoding and app foundation are their work. Selene keeps the same licence, GPL-3.0 (see [LICENSE](LICENSE)). The original README follows.
+
+---
+
 # Moonlight-Switch
 
 Moonlight-Switch is a port of [Moonlight Game Streaming Project](https://github.com/moonlight-stream "Moonlight Game Streaming Project") for Nintendo Switch.

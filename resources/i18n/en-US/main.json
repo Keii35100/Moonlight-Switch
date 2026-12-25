@@ -1,6 +1,6 @@
 {
     "about": {
-        "about": "Moonlight-Switch is a third-party game streaming client based on Moonlight-Common-C for the Nintendo Switch",
+        "about": "Selene streams games from your PC running Helios. It is built on Moonlight-Switch by XITRIX and moonlight-common-c by the Moonlight team, under the GPL-3.0 licence.",
         "link_gbatemp": "GbaTemp Page",
         "link_github": "GitHub Page",
         "link_patreon": "Patreon Page",
@@ -13,7 +13,7 @@
         "thanks_5": " Everyone involved into app development",
         "thanks_6": " You, for using my homebrew!",
         "title": "About",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Selene v{}, built on Moonlight-Switch by XITRIX"
     },
     "add_host": {
         "connect": "Connect",
@@ -184,5 +184,5 @@
         "favorites": "Favorites",
         "settings": "Settings"
     },
-    "title": "Moonlight"
+    "title": "Selene"
 }
