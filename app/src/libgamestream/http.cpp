@@ -145,6 +145,33 @@ int http_request(const std::string& url, Data* data,
     return GS_OK;
 }
 
+static size_t _ignore_curl(void*, size_t size, size_t nmemb, void*) {
+    return size * nmemb;
+}
+
+int http_upload(const std::string& url, const std::string& content,
+                HTTPRequestTimeout timeout) {
+    auto curl = makeCurl();
+    if (!curl) return GS_FAILED;
+
+    curl_easy_setopt(curl, CURLOPT_VERBOSE, 0L);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, _ignore_curl);
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeout);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, content.data());
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long)content.size());
+
+    // The PC reads the whole file at once, so don't ask it first.
+    curl_slist* headers = curl_slist_append(nullptr, "Expect:");
+    headers = curl_slist_append(headers, "Content-Type: text/csv");
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+    const CURLcode res = curl_easy_perform(curl);
+    curl_slist_free_all(headers);
+    freeCurl(curl);
+    return res == CURLE_OK ? GS_OK : GS_FAILED;
+}
+
 void http_cleanup() {
     curl_global_cleanup();
 }

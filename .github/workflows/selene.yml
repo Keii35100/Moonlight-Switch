@@ -15,6 +15,10 @@ jobs:
       run: |
         g++ -std=c++17 -Wall -Wextra -Iapp/src/streaming tests/auto_stream_test.cpp -o /tmp/auto_stream_test
         /tmp/auto_stream_test
+    - name: Test the recording
+      run: |
+        g++ -std=c++17 -Wall -Wextra -fsanitize=thread -Iapp/src/streaming tests/session_recorder_test.cpp app/src/streaming/SessionRecorder.cpp -o /tmp/session_recorder_test
+        /tmp/session_recorder_test
 
   # Same steps as docker-image.yml, which upstream keeps for master
   switch:

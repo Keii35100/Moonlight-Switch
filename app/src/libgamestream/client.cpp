@@ -17,6 +17,7 @@
  * along with Moonlight; if not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "SessionRecorder.hpp"
 #include "Settings.hpp"
 #include "client.h"
 #include "CryptoManager.hpp"
@@ -532,6 +533,11 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
     } else {
         goto exit;
     }
+
+    // Selene: Helios names a recording here when it wants one of this session
+    if (xml_search(data, "heliosRecording", &result) != GS_OK)
+        result.clear();
+    selene::SessionRecorder::instance().prepare(result);
 
     if ((ret = xml_status(data) != GS_OK)) {
         goto exit;

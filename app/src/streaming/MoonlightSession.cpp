@@ -3,7 +3,9 @@
 #include "AutoStream.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
+#include "SessionRecorder.hpp"
 #include "Settings.hpp"
+#include "http.h"
 #include "borealis.hpp"
 #include <string.h>
 
@@ -17,6 +19,32 @@ int m_video_format;
 static MoonlightSession* m_active_session = nullptr;
 static MoonlightSessionDecoderAndRenderProvider* m_provider = nullptr;
 
+
+static std::string recordings_dir() {
+    return Settings::instance().working_dir() + "/recordings";
+}
+
+static void record_sample(const SessionStats& stats, bool connected) {
+    auto& recorder = selene::SessionRecorder::instance();
+    if (!recorder.active() || !connected)
+        return;
+
+    const auto& frames = AVFrameHolder::instance();
+    selene::RecordedSample sample;
+    sample.decodedFps = stats.video_decode_stats.current_decoded_fps;
+    sample.drawnFps = stats.video_render_stats.rendered_fps;
+    sample.receiveMs = stats.video_decode_stats.current_receive_time;
+    sample.decodeMs = stats.video_decode_stats.current_decoding_time;
+    sample.drawMs = stats.video_render_stats.rendering_time;
+    sample.queue = frames.getFrameQueueSize();
+    sample.averageLeftBehind = frames.getAverageLeftBehind();
+    sample.dropped = frames.getFrameDropStat();
+    sample.skipped = frames.getFrameSkippedStat();
+    sample.repeated = frames.getFakeFrameStat();
+    sample.hasRoundTrip = LiGetEstimatedRttInfo(&sample.roundTripMs,
+                                                &sample.roundTripVarianceMs);
+    recorder.sample(sample);
+}
 
 MoonlightSession* MoonlightSession::activeSession() {
     return m_active_session;
@@ -74,14 +102,17 @@ void MoonlightSession::connection_stage_starting(int stage) {
 
 void MoonlightSession::connection_stage_complete(int stage) {
     brls::Logger::info("MoonlightSession: Complete: {}", stages[stage]);
+    selene::SessionRecorder::instance().event(fmt::format("Complete: {}", stages[stage]));
 }
 
 void MoonlightSession::connection_stage_failed(int stage, int error_code) {
     brls::Logger::error("MoonlightSession: Failed: {} with error code: {}", stages[stage], error_code);
+    selene::SessionRecorder::instance().event(fmt::format("Failed: {}, code {}", stages[stage], error_code));
 }
 
 void MoonlightSession::connection_started() {
     brls::Logger::info("MoonlightSession: Connection started");
+    selene::SessionRecorder::instance().event("Connection started");
     if (!m_active_session)
         return;
 
@@ -91,6 +122,7 @@ void MoonlightSession::connection_started() {
 
 void MoonlightSession::connection_terminated(int error_code) {
     brls::Logger::info("MoonlightSession: Connection terminated with code: {}", error_code);
+    selene::SessionRecorder::instance().event(fmt::format("Connection ended by the PC or the network, code {}", error_code));
 
     if (!m_active_session)
         return;
@@ -153,6 +185,8 @@ void MoonlightSession::connection_rumble_triggers(uint16_t controllerNumber,
 }
 
 void MoonlightSession::connection_status_update(int connection_status) {
+    selene::SessionRecorder::instance().event(
+        connection_status == CONN_STATUS_POOR ? "Connection is poor" : "Connection is good");
     if (m_active_session) {
         m_active_session->m_connection_status_is_poor =
             connection_status == CONN_STATUS_POOR;
@@ -171,6 +205,12 @@ int MoonlightSession::video_decoder_setup(int video_format, int width,
                                           int height, int redraw_rate,
                                           void* context, int dr_flags) {
     m_video_format = video_format;
+    selene::SessionRecorder::instance().event(fmt::format(
+        "Video: {}, {}x{}, {} FPS",
+        video_format & VIDEO_FORMAT_MASK_H264   ? "H.264"
+        : video_format & VIDEO_FORMAT_MASK_H265 ? "HEVC"
+                                                : "AV1",
+        width, height, redraw_rate));
     if (m_active_session && m_active_session->m_video_decoder) {
         return m_active_session->m_video_decoder->setup(
             video_format, width, height, redraw_rate, context, dr_flags);
@@ -198,6 +238,9 @@ void MoonlightSession::video_decoder_cleanup() {
 
 int MoonlightSession::video_decoder_submit_decode_unit(
     PDECODE_UNIT decode_unit) {
+    selene::SessionRecorder::instance().frame(
+        decode_unit->frameNumber, decode_unit->fullLength,
+        decode_unit->frameHostProcessingLatency);
     if (m_active_session && m_active_session->m_video_decoder) {
         return m_active_session->m_video_decoder->submit_decode_unit(
             decode_unit);
@@ -344,6 +387,7 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         m_address, m_config, m_app_id, [this, callback](auto result) {
             if (result.isSuccess()) {
                 m_config = result.value();
+                begin_recording();
                 brls::async([this, callback]() mutable {
                     auto m_data =
                         GameStreamClient::instance().server_data(m_address);
@@ -403,10 +447,48 @@ void MoonlightSession::stop(int terminate_app) {
         GameStreamClient::instance().quit(m_address, [](auto _) {});
     }
 
+    selene::SessionRecorder::instance().event("Stopped on this device");
     LiStopConnection();
+    end_recording();
+}
+
+void MoonlightSession::begin_recording() {
+    selene::RecordedSettings settings;
+    settings.version = APP_VERSION;
+    settings.automatic = Settings::instance().auto_settings();
+    settings.width = m_config.width;
+    settings.height = m_config.height;
+    settings.fps = m_config.fps;
+    settings.bitrate = m_config.bitrate;
+    selene::SessionRecorder::instance().begin(recordings_dir(), settings);
+}
+
+// Sends the finished recordings to the PC. If that fails, they wait on this
+// device until the next recorded session ends.
+void MoonlightSession::end_recording() {
+    auto& recorder = selene::SessionRecorder::instance();
+    if (!recorder.active())
+        return;
+
+    recorder.end();
+    const auto server = GameStreamClient::instance().server_data(m_address);
+    const std::string url = fmt::format("https://{}:{}/heliosRecording?name=",
+                                        m_address, server.httpsPort);
+    brls::async([url] {
+        bool reachable = true;
+        selene::SessionRecorder::handOver(
+            recordings_dir(),
+            [&](const std::string& name, const std::string& content) {
+                reachable = reachable &&
+                            http_upload(url + name, content,
+                                        HTTPRequestTimeoutMedium) == GS_OK;
+                return reachable;
+            });
+    });
 }
 
 void MoonlightSession::restart() {
+    selene::SessionRecorder::instance().event("Restarting the stream after a decoder problem");
     LiStopConnection();
 
     start([](const GSResult<bool>& result) {
@@ -436,6 +518,7 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
             m_session_stats.video_render_stats =
                 *m_video_renderer->video_render_stats();
             m_last_stats_update_ms = now;
+            record_sample(m_session_stats, m_is_active && !m_stop_requested);
         }
     }
 }

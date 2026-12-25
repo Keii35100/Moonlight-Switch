@@ -29,4 +29,6 @@ enum HTTPRequestTimeout : long {
 
 int http_init(const std::string& key_directory);
 int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout);
+// Selene: sends a file. Neither the address nor the content is logged.
+int http_upload(const std::string& url, const std::string& content, HTTPRequestTimeout timeout);
 

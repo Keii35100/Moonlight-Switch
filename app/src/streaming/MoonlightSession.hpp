@@ -46,6 +46,8 @@ class MoonlightSession {
 
   private:
     void apply_auto_settings();
+    void begin_recording();
+    void end_recording();
 
     static void connection_stage_starting(int);
     static void connection_stage_complete(int);
